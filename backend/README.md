@@ -1,70 +1,118 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# TaskFlow backend
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+The backend is a Laravel 13 JSON API. The frontend calls it under `/api/v1`; API route registration and JSON exception behavior are configured in `bootstrap/app.php`.
 
-## About Laravel
+## Requirements
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+- PHP 8.3 or later and Composer 2.
+- Laravel-required PHP extensions, including `pdo_sqlite` and `sqlite3` for the default local/test setup.
+- SQLite for the default local configuration, or another database configured for the deployment.
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## Local setup
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+From `backend/` in PowerShell:
 
-## Learning Laravel
-
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
-
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
-
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
-
-## Agentic Development
-
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
-
-```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+```powershell
+composer install
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
+if (-not (Test-Path database\database.sqlite)) {
+    New-Item -ItemType File database\database.sqlite | Out-Null
+}
+php artisan key:generate
+php artisan migrate
+php artisan serve --host 127.0.0.1 --port 8000
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+On macOS/Linux:
 
-## Contributing
+```sh
+composer install
+[ -f .env ] || cp .env.example .env
+touch database/database.sqlite
+php artisan key:generate
+php artisan migrate
+php artisan serve --host 127.0.0.1 --port 8000
+```
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+Do not overwrite an existing local `.env`. The default SQLite database path is `database/database.sqlite`. Review `config/database.php` and configure `DB_CONNECTION` / `DB_*` before migrating when using another driver.
 
-## Code of Conduct
+## Environment configuration
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+`backend/.env.example` is a local template and contains no generated `APP_KEY` or production credentials. Relevant settings:
 
-## Security Vulnerabilities
+| Variable                                     | Purpose                                                                          |
+| -------------------------------------------- | -------------------------------------------------------------------------------- |
+| `APP_ENV`, `APP_DEBUG`, `APP_URL`, `APP_KEY` | Laravel environment, public URL, debug mode, and encryption key                  |
+| `DB_CONNECTION`, `DB_*`                      | Database driver and connection                                                   |
+| `CACHE_STORE`                                | Cache and rate-limiter storage                                                   |
+| `SANCTUM_EXPIRATION`                         | Personal access token lifetime in minutes; default 10080 (7 days)                |
+| `CORS_ALLOWED_ORIGINS`                       | Comma-separated exact frontend origins; local default is `http://localhost:5173` |
+| `LOG_CHANNEL`, `LOG_LEVEL`                   | Application logging                                                              |
+| `MAIL_*`                                     | Laravel mail transport settings                                                  |
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+Use the secret manager or deployment environment for production values. Never commit a populated `.env`, keys, passwords, or tokens. The backend `.gitignore` excludes `.env`.
 
-## License
+## API and architecture
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+- Routes: `routes/api.php`; base path: `/api/v1`.
+- Input validation: `app/Http/Requests/Api/V1/`.
+- Authorization: `app/Policies/`; projects and tasks are owner-scoped.
+- Feature operations: `app/Modules/`.
+- Response resources: `app/Http/Resources/Api/V1/`.
+- API endpoint details: [API reference](../docs/API.md).
+- Data model and constraints: [Database relationships](../docs/DATABASE.md).
+- System design: [Architecture](../ARCHITECTURE.md).
 
-## TaskFlow deployment notes
+Register/login use Sanctum Bearer personal access tokens. Login and registration are throttled to six requests per minute; protected API routes use the `api` limiter. CORS is exact-origin allowlisted and does not enable cookie credentials.
 
-`.env.example` contains local-development values, not production settings. For production, set `APP_ENV=production`, `APP_DEBUG=false`, provide a securely generated `APP_KEY` through the deployment secret manager, use HTTPS, and configure the production database, cache, mail, and trusted proxies. Set `CORS_ALLOWED_ORIGINS` to the exact HTTPS frontend origins when the SPA and API use different origins; the API does not use cookie credentials. Do not commit populated environment files or secrets.
+## Tests and quality checks
 
-Sanctum personal access tokens expire after the configured `SANCTUM_EXPIRATION` minutes (7 days by default). The daily `sanctum:prune-expired --hours=24` task is registered in `routes/console.php`. Ensure Laravel's scheduler runs every minute in production, or use `php artisan schedule:work` for local verification. Check registered tasks with `php artisan schedule:list`.
+From `backend/`:
 
-The API rate limiter uses cache storage, so multi-instance deployments need a shared cache store. Apply database migrations as a reviewed release step; do not use destructive reset commands against production data.
+```sh
+composer test
+vendor/bin/pint --test
+composer validate --strict
+composer audit
+```
 
-### Windows SQLite test setup
+On Windows, Pint is `vendor\bin\pint`. PHPUnit uses an in-memory SQLite database as configured in `phpunit.xml`.
 
-The PHP CLI used to run tests must load `pdo_sqlite`. Use `php --ini` to identify the active `php.ini`, verify the matching DLLs exist in that PHP installation's `ext` directory, and enable `extension=pdo_sqlite` (and `extension=sqlite3` if needed). Reopen PowerShell and verify with `php -m | Select-String pdo_sqlite`. Restart the relevant web server as well if it uses the same PHP installation.
+### Windows SQLite troubleshooting
+
+If a test reports that SQLite is unavailable:
+
+1. Run `php --ini` and identify the loaded CLI `php.ini`.
+2. Confirm that the matching PHP installation has the SQLite DLLs in its `ext` directory.
+3. Enable `extension=pdo_sqlite` and, if needed, `extension=sqlite3` in that loaded file.
+4. Reopen PowerShell and verify `php -m | Select-String 'pdo_sqlite|sqlite3'`.
+5. Restart the web server too if it uses that PHP installation.
+
+The PHP CLI and web server can use different `php.ini` files.
+
+## Production deployment
+
+1. Set `APP_ENV=production`, `APP_DEBUG=false`, a securely generated `APP_KEY`, and `APP_URL` to the HTTPS API origin. Supply all secrets outside the repository.
+2. Configure and verify the production database, cache, mail, trusted proxy, and logging settings before traffic is enabled.
+3. Set `CORS_ALLOWED_ORIGINS` to the exact HTTPS frontend origin(s), comma-separated if there are several. Do not use a wildcard. The current Bearer-token frontend does not use cookie credentials.
+4. From the backend release directory, install production dependencies, apply reviewed migrations, and cache framework configuration:
+
+    ```sh
+    composer install --no-dev --prefer-dist --optimize-autoloader
+    php artisan migrate --force
+    php artisan optimize
+    ```
+
+    Build the frontend separately as described in the [frontend deployment notes](../frontend/README.md).
+
+5. Run Laravel's scheduler every minute:
+
+    ```cron
+    * * * * * cd /path/to/taskflow/backend && php artisan schedule:run >> /dev/null 2>&1
+    ```
+
+    The daily token-pruning schedule can be inspected with `php artisan schedule:list`. For local scheduler testing, use `php artisan schedule:work`.
+
+6. Use a shared cache store across application instances so rate limits are consistent. Configure HTTPS, least-privilege database access, backups, log retention, and monitoring.
+
+Do not run `migrate:fresh`, database resets, or other destructive migration commands against production data. Deployment still requires environment-specific verification; these instructions do not assert that a production environment has been configured.
