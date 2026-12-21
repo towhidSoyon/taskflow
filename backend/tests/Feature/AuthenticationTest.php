@@ -58,6 +58,28 @@ class AuthenticationTest extends TestCase
             ->assertJsonValidationErrors(['name', 'email', 'password']);
     }
 
+    public function test_registration_and_login_reject_passwords_over_the_bcrypt_byte_limit(): void
+    {
+        $longPassword = str_repeat("\xC3\xA9", 37);
+
+        $this->postJson('/api/v1/auth/register', array_replace(
+            $this->registrationData(),
+            [
+                'password' => $longPassword,
+                'password_confirmation' => $longPassword,
+            ],
+        ))
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['password']);
+
+        $this->postJson('/api/v1/auth/login', [
+            'email' => 'ada@example.com',
+            'password' => $longPassword,
+        ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['password']);
+    }
+
     public function test_login_rejects_invalid_credentials_without_issuing_a_token(): void
     {
         User::factory()->create([

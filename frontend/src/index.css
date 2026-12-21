@@ -14,3 +14,14 @@ body {
   min-height: 100vh;
   margin: 0;
 }
+
+button,
+a,
+input {
+  -webkit-tap-highlight-color: transparent;
+}
+
+::selection {
+  background: rgb(199 210 254);
+  color: rgb(30 27 75);
+}

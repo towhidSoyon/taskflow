@@ -55,9 +55,11 @@ class ProjectTaskController extends Controller
         $direction = $filters['direction'] ?? 'desc';
 
         if ($sort === 'priority') {
-            $query->orderByRaw(
-                "CASE priority WHEN 'low' THEN 1 WHEN 'medium' THEN 2 WHEN 'high' THEN 3 END {$direction}",
-            );
+            $priorityOrder = $direction === 'asc'
+                ? "CASE priority WHEN 'low' THEN 1 WHEN 'medium' THEN 2 WHEN 'high' THEN 3 END ASC"
+                : "CASE priority WHEN 'low' THEN 1 WHEN 'medium' THEN 2 WHEN 'high' THEN 3 END DESC";
+
+            $query->orderByRaw($priorityOrder);
         } else {
             $query->orderBy($sort, $direction);
         }

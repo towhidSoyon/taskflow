@@ -19,13 +19,13 @@ Route::prefix('auth')->name('auth.')->group(function (): void {
         ->middleware('throttle:6,1')
         ->name('login');
 
-    Route::middleware('auth:sanctum')->group(function (): void {
+    Route::middleware(['auth:sanctum', 'throttle:api'])->group(function (): void {
         Route::post('/logout', LogoutController::class)->name('logout');
         Route::get('/me', AuthenticatedUserController::class)->name('me');
     });
 });
 
-Route::middleware('auth:sanctum')->group(function (): void {
+Route::middleware(['auth:sanctum', 'throttle:api'])->group(function (): void {
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
 
     Route::get('/projects/{project}/tasks', [ProjectTaskController::class, 'index'])

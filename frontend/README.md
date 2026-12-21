@@ -1,6 +1,6 @@
 # TaskFlow Frontend
 
-TaskFlow's frontend is a React and TypeScript single-page application built with Vite. Feature screens are intentionally not included yet.
+TaskFlow's frontend is a React and TypeScript single-page application built with Vite. It includes authentication, a dashboard, and project- and project-scoped task-management screens backed by the Laravel API.
 
 ## Setup
 
@@ -11,7 +11,7 @@ npm install
 npm run dev
 ```
 
-Copy `.env.example` to `.env.local` and set `VITE_API_BASE_URL` to the Laravel API base URL, for example `http://localhost:8000/api/v1`. Vite exposes `VITE_` variables to browser code, so do not put secrets in them.
+Copy `.env.example` to `.env.local` and set `VITE_API_BASE_URL` to the Laravel API base URL, for example `http://localhost:8000/api/v1`. Set the deployed HTTPS API URL in the production build environment. Vite exposes `VITE_` variables to browser code, so do not put secrets in them.
 
 Useful commands:
 
@@ -27,8 +27,7 @@ npm run format:check
 
 - `src/app/` wires the router, shared providers, and application layout.
 - `src/components/` contains reusable UI primitives, including loading, error, and empty states.
-- `src/features/` contains feature-owned code for authentication, dashboard, projects, and tasks. Feature screens and API operations will be added in later milestones.
-- `src/hooks/`, `src/services/`, `src/types/`, and `src/utils/` are shared extension points.
+- `src/features/` contains feature-owned code for authentication, dashboard, projects, and tasks.
 - `src/lib/api/` contains the Axios client and normalized API errors. The bearer token is held in memory and can be set with `setApiAccessToken`; it is not persisted in browser storage.
 - `src/lib/query/` owns the shared TanStack Query client.
 

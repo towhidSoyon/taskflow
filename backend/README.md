@@ -56,3 +56,15 @@ If you discover a security vulnerability within Laravel, please send an e-mail t
 ## License
 
 The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+
+## TaskFlow deployment notes
+
+`.env.example` contains local-development values, not production settings. For production, set `APP_ENV=production`, `APP_DEBUG=false`, provide a securely generated `APP_KEY` through the deployment secret manager, use HTTPS, and configure the production database, cache, mail, and trusted proxies. Set `CORS_ALLOWED_ORIGINS` to the exact HTTPS frontend origins when the SPA and API use different origins; the API does not use cookie credentials. Do not commit populated environment files or secrets.
+
+Sanctum personal access tokens expire after the configured `SANCTUM_EXPIRATION` minutes (7 days by default). The daily `sanctum:prune-expired --hours=24` task is registered in `routes/console.php`. Ensure Laravel's scheduler runs every minute in production, or use `php artisan schedule:work` for local verification. Check registered tasks with `php artisan schedule:list`.
+
+The API rate limiter uses cache storage, so multi-instance deployments need a shared cache store. Apply database migrations as a reviewed release step; do not use destructive reset commands against production data.
+
+### Windows SQLite test setup
+
+The PHP CLI used to run tests must load `pdo_sqlite`. Use `php --ini` to identify the active `php.ini`, verify the matching DLLs exist in that PHP installation's `ext` directory, and enable `extension=pdo_sqlite` (and `extension=sqlite3` if needed). Reopen PowerShell and verify with `php -m | Select-String pdo_sqlite`. Restart the relevant web server as well if it uses the same PHP installation.

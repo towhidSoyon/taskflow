@@ -11,9 +11,14 @@ const apiClient = axios.create({
 })
 
 let accessToken: string | null = null
+let onUnauthorized: (() => void) | null = null
 
 export function setApiAccessToken(token: string | null): void {
   accessToken = token
+}
+
+export function setApiUnauthorizedHandler(handler: (() => void) | null): void {
+  onUnauthorized = handler
 }
 
 apiClient.interceptors.request.use((config) => {
@@ -26,7 +31,14 @@ apiClient.interceptors.request.use((config) => {
 
 apiClient.interceptors.response.use(
   (response) => response,
-  (error: unknown) => Promise.reject(toApiError(error)),
+  (error: unknown) => {
+    if (axios.isAxiosError(error) && error.response?.status === 401 && accessToken !== null) {
+      accessToken = null
+      onUnauthorized?.()
+    }
+
+    return Promise.reject(toApiError(error))
+  },
 )
 
 export { apiClient }
