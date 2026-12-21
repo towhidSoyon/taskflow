@@ -28,6 +28,7 @@ class ProjectController extends Controller
         $filters = $request->validated();
         $projects = $request->user()
             ->projects()
+            ->withCount('tasks')
             ->when(
                 filled($filters['search'] ?? null),
                 function (Builder $query) use ($filters): void {
@@ -49,7 +50,8 @@ class ProjectController extends Controller
 
     public function store(StoreProjectRequest $request, CreateProject $createProject): JsonResponse
     {
-        $project = $createProject->execute($request->user(), $request->validated());
+        $project = $createProject->execute($request->user(), $request->validated())
+            ->loadCount('tasks');
 
         return ProjectResource::make($project)
             ->response()
@@ -58,13 +60,13 @@ class ProjectController extends Controller
 
     public function show(Project $project): ProjectResource
     {
-        return ProjectResource::make($project);
+        return ProjectResource::make($project->loadCount('tasks'));
     }
 
     public function update(UpdateProjectRequest $request, Project $project, UpdateProject $updateProject): ProjectResource
     {
         return ProjectResource::make(
-            $updateProject->execute($project, $request->validated()),
+            $updateProject->execute($project, $request->validated())->loadCount('tasks'),
         );
     }
 

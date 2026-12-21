@@ -26,7 +26,8 @@ class ProjectsTest extends TestCase
             ->assertJsonPath('data.user_id', $user->id)
             ->assertJsonPath('data.name', 'Website launch')
             ->assertJsonPath('data.description', 'Prepare the release')
-            ->assertJsonPath('data.color', '#2563EB');
+            ->assertJsonPath('data.color', '#2563EB')
+            ->assertJsonPath('data.tasks_count', 0);
 
         $this->assertDatabaseHas('projects', [
             'user_id' => $user->id,
@@ -109,6 +110,19 @@ class ProjectsTest extends TestCase
             ->assertJsonPath('data.id', $project->id)
             ->assertJsonPath('data.user_id', $user->id)
             ->assertJsonPath('data.name', 'Website');
+    }
+
+    public function test_project_responses_include_their_task_count(): void
+    {
+        $user = User::factory()->create();
+        $project = $user->projects()->create(['name' => 'Website']);
+        $project->tasks()->create(['title' => 'First task']);
+        $project->tasks()->create(['title' => 'Second task']);
+
+        $this->authenticateAs($user)
+            ->getJson('/api/v1/projects/'.$project->id)
+            ->assertOk()
+            ->assertJsonPath('data.tasks_count', 2);
     }
 
     public function test_user_can_update_their_project(): void

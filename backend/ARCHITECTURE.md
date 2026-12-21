@@ -14,7 +14,9 @@ TaskFlow uses Laravel's standard HTTP, model, and authorization locations, with 
 
 Authentication uses Sanctum personal access tokens. Registration and login return a bearer token once; authenticated endpoints use `auth:sanctum`, and logout revokes only the token used for that request.
 
-Projects are owned by users through `projects.user_id`. Listing queries are scoped to the authenticated user's relationship, and `ProjectPolicy` hides other users' projects as not found. `ProjectResource` includes `tasks_count` only when a caller loads that count; task counting will be connected when the Tasks module is implemented.
+Projects are owned by users through `projects.user_id`. Listing queries are scoped to the authenticated user's relationship, and `ProjectPolicy` hides other users' projects as not found. Tasks belong to projects through `tasks.project_id`; `TaskPolicy` checks the owning project on every individual task operation. Resources include `tasks_count` only when callers load that count.
+
+The dashboard action computes task totals with one conditional-aggregation query, counts the user's projects separately, and fetches recently created and upcoming tasks with bounded queries. Every task query is scoped through the owning project; list items reuse `TaskResource` and do not lazy-load relationships.
 
 ## API conventions
 
